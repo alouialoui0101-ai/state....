@@ -1,0 +1,167 @@
+
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #161a23;
+    --border: #262c3a;
+    --accent: #e8c468;
+    --accent2: #6e9fff;
+    --text: #e8eaf0;
+    --muted: #8890a4;
+    --r: 12px;
+    --t: 0.3s cubic-bezier(.4,0,.2,1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  .wrap {
+    background: var(--bg);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 36px 16px 60px;
+    gap: 24px;
+    font-family: Georgia, serif;
+  }
+  .hdr { display: flex; align-items: center; gap: 10px; }
+  .logo { font-size: 1.8rem; color: var(--accent); line-height: 1; }
+  .title { font-size: 1.45rem; font-weight: 400; letter-spacing: .04em; color: var(--text); }
+
+  .timer {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 999px; padding: 7px 16px;
+    font-size: .82rem; color: var(--muted); letter-spacing: .03em;
+  }
+  .timer strong { color: var(--accent2); font-family: 'Courier New', monospace; }
+  .dot {
+    width: 8px; height: 8px; border-radius: 50%; background: #4caf50;
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity:1; transform:scale(1); }
+    50%      { opacity:.4; transform:scale(.7); }
+  }
+
+  .btn {
+    cursor: pointer; background: transparent;
+    border: 2px solid var(--accent); color: var(--accent);
+    border-radius: var(--r); padding: 11px 28px;
+    font-size: .92rem; letter-spacing: .05em; font-family: Georgia, serif;
+    transition: background var(--t), color var(--t), transform var(--t), box-shadow var(--t);
+  }
+  .btn:hover { background: var(--accent); color: var(--bg); transform: translateY(-2px); box-shadow: 0 6px 24px rgba(232,196,104,.25); }
+  .btn.active { border-color: var(--muted); color: var(--muted); }
+  .btn.active:hover { background: var(--border); color: var(--text); box-shadow: none; transform: none; }
+
+  .card {
+    width: 100%; max-width: 460px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--r); overflow: hidden;
+    animation: slideIn .4s cubic-bezier(.4,0,.2,1) both;
+  }
+  @keyframes slideIn { from { opacity:0; transform:translateY(18px); } to { opacity:1; transform:translateY(0); } }
+
+  .card-top {
+    background: linear-gradient(135deg, #1a1f2e, #0d111b);
+    display: flex; justify-content: center;
+    padding: 30px 0 22px; position: relative;
+  }
+  .avatar {
+    width: 112px; height: 112px; border-radius: 50%;
+    object-fit: cover; border: 3px solid var(--accent);
+    box-shadow: 0 0 0 6px rgba(232,196,104,.1);
+  }
+  .badge {
+    position: absolute; bottom: -13px; left: 50%; transform: translateX(-50%);
+    background: var(--accent); color: var(--bg);
+    font-size: .68rem; font-family: 'Courier New', monospace;
+    letter-spacing: .1em; text-transform: uppercase;
+    padding: 5px 14px; border-radius: 999px; white-space: nowrap;
+  }
+
+  .card-body { padding: 30px 26px 26px; text-align: center; }
+  .name { font-size: 1.4rem; font-weight: 400; color: var(--text); margin-bottom: 12px; }
+  .bio  { font-size: .88rem; line-height: 1.75; color: var(--muted); }
+</style>
+
+<div class="wrap" id="app"></div>
+
+<script>
+class App {
+  constructor(container) {
+    this.container = container;
+    this.state = {
+      personne: {
+        fullName: 'Sophie Martin',
+        bio: "Développeuse passionnée avec 8 ans d'expérience en applications web modernes. Amatrice de café, de code propre et de longues randonnées.",
+        imgSrc: 'https://i.pravatar.cc/300?img=47',
+        profession: 'Développeuse Full-Stack',
+      },
+      montre: false,
+      secondes: 0,
+    };
+    this.intervalId = null;
+    this.render();
+    this.componentDidMount();
+  }
+
+  setState(updater) {
+    const next = typeof updater === 'function' ? updater(this.state) : updater;
+    this.state = { ...this.state, ...next };
+    this.render();
+  }
+
+  componentDidMount() {
+    this.intervalId = setInterval(() => {
+      this.setState(s => ({ secondes: s.secondes + 1 }));
+    }, 1000);
+  }
+
+  componentWillUnmount() { clearInterval(this.intervalId); }
+
+  toggleMontre() {
+    this.setState(s => ({ montre: !s.montre }));
+  }
+
+  fmt(s) {
+    const m = String(Math.floor(s / 60)).padStart(2,'0');
+    const sec = String(s % 60).padStart(2,'0');
+    return `${m}m ${sec}s`;
+  }
+
+  render() {
+    const { personne, montre, secondes } = this.state;
+    this.container.innerHTML = `
+      <div class="hdr">
+        <span class="logo">⬡</span>
+        <h1 class="title">Carte de Profil</h1>
+      </div>
+
+      <div class="timer">
+        <span class="dot"></span>
+        Composant monté depuis&nbsp;<strong>${this.fmt(secondes)}</strong>
+      </div>
+
+      <button class="btn${montre?' active':''}" id="toggle-btn">
+        ${montre ? '✕ Masquer le profil' : '◎ Afficher le profil'}
+      </button>
+
+      ${montre ? `
+      <div class="card" style="max-width:460px;width:100%">
+        <div class="card-top">
+          <img class="avatar" src="${personne.imgSrc}" alt="${personne.fullName}" />
+          <span class="badge">${personne.profession}</span>
+        </div>
+        <div class="card-body">
+          <h2 class="name">${personne.fullName}</h2>
+          <p class="bio">${personne.bio}</p>
+        </div>
+      </div>` : ''}
+    `;
+    document.getElementById('toggle-btn')
+      .addEventListener('click', () => this.toggleMontre());
+  }
+}
+
+new App(document.getElementById('app'));
+</script>
